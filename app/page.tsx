@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { NaiveMetricsCard } from "./components/NaiveMetricsCard";
-import { NaivePanelBoundary } from "./components/NaivePanelBoundary";
 import { ResilientMetricsCard } from "./components/ResilientMetricsCard";
 import { StreamErrorBoundary } from "./components/StreamErrorBoundary";
 
@@ -46,9 +45,7 @@ export default function Home() {
           <p className="mb-4 font-mono text-sm text-red-400">
             ❌ Native JSON.parse()
           </p>
-          <NaivePanelBoundary resetKey={streamKey}>
-            <NaiveMetricsCard streamKey={streamKey} />
-          </NaivePanelBoundary>
+          <NaiveMetricsCard streamKey={streamKey} />
         </section>
 
         <section className="rounded-xl border-2 border-emerald-900/60 bg-zinc-950/50 p-6">
