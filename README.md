@@ -1,36 +1,87 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# react-llm-stream-json-demo
 
-## Getting Started
+**Why Your React Frontend Crashes When an LLM Streams Malformed JSON**
 
-First, run the development server:
+A side-by-side Next.js demo: native `JSON.parse()` vs a resilient `partial-json` + Zod pipeline for real-time AI streaming dashboards.
+
+🎬 [Watch the video](https://youtube.com/@gauravthorath) *(link your YouTube upload here)*
+
+## Prerequisites
+
+- Node.js 18+
+- No API keys or environment variables required
+
+## Setup
 
 ```bash
+git clone https://github.com/gauravthorath/react-llm-stream-json-demo.git
+cd react-llm-stream-json-demo
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Repo Layout
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+react-llm-stream-json-demo/
+├── app/
+│   ├── page.tsx                    # Split-screen demo dashboard
+│   ├── components/
+│   │   ├── MetricsCard.tsx         # Shared metrics UI
+│   │   ├── NaiveMetricsCard.tsx    # Crashes on partial JSON
+│   │   ├── ResilientMetricsCard.tsx
+│   │   └── StreamErrorBoundary.tsx
+│   └── api/
+│       ├── stream-broken/route.ts  # Malformed SSE stream
+│       └── stream-fixed/route.ts   # Well-formed SSE stream
+├── lib/
+│   ├── parseStreamChunk.ts         # partial-json + Zod
+│   ├── schemas.ts
+│   └── mockPayloads.ts
+└── mock/
+    └── mockBrokenPayload.json      # Malformed payloads for local testing
+```
 
-## Learn More
+## Running the Demo
 
-To learn more about Next.js, take a look at the following resources:
+1. Start the dev server: `npm run dev`
+2. Click **Run Stream** — both panels fetch from `/api/stream-broken`
+3. **Left panel** — `JSON.parse()` throws; the component tree crashes (check browser console)
+4. **Right panel** — `parseStreamChunk()` updates progressively with partial validated data
+5. Click **Reset** to re-run the demo
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### API Routes (browser test)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- [http://localhost:3000/api/stream-broken](http://localhost:3000/api/stream-broken) — SSE with malformed final chunk
+- [http://localhost:3000/api/stream-fixed](http://localhost:3000/api/stream-fixed) — SSE with valid completion
 
-## Deploy on Vercel
+### Parser Smoke Test
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npx tsx -e "
+import { parseStreamChunk } from './lib/parseStreamChunk';
+import { MOCK_BROKEN_PAYLOADS } from './lib/mockPayloads';
+for (const p of MOCK_BROKEN_PAYLOADS) {
+  const r = parseStreamChunk(p);
+  console.log(JSON.stringify(r));
+}
+"
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Each payload should return partial data or `{}` — never throw.
+
+## Stack
+
+- Next.js App Router
+- TypeScript
+- Zod
+- [partial-json](https://www.npmjs.com/package/partial-json)
+- Tailwind CSS
+
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for design decisions.
+
+## License
+
+MIT
