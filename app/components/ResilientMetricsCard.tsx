@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { parseStreamChunk } from "@/lib/parseStreamChunk";
 import { readSseStream } from "@/lib/readSseStream";
+import type { DashboardMetrics } from "@/lib/schemas";
 import { MetricsCard } from "./MetricsCard";
 
 type ResilientMetricsCardProps = {
@@ -15,10 +16,12 @@ export const ResilientMetricsCard = ({
   endpoint = "/api/stream-broken",
 }: ResilientMetricsCardProps) => {
   const [buffer, setBuffer] = useState("");
+  const [data, setData] = useState<Partial<DashboardMetrics>>({});
 
   useEffect(() => {
     if (streamKey === 0) {
       setBuffer("");
+      setData({});
       return;
     }
 
@@ -42,7 +45,13 @@ export const ResilientMetricsCard = ({
     };
   }, [streamKey, endpoint]);
 
-  const data = parseStreamChunk(buffer);
+  useEffect(() => {
+    const next = parseStreamChunk(buffer);
+    // Keep the last valid snapshot so malformed trailing chunks don't blank the UI.
+    if (Object.keys(next).length > 0) {
+      setData(next);
+    }
+  }, [buffer]);
 
   return (
     <MetricsCard
