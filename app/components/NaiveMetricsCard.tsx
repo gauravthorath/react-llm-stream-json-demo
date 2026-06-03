@@ -16,33 +16,47 @@ type NaiveMetricsCardProps = {
   endpoint?: string;
 };
 
+type StreamState = {
+  buffer: string;
+  data: ParsedMetrics | null;
+  crashed: boolean;
+};
+
+const initialStreamState: StreamState = {
+  buffer: "",
+  data: null,
+  crashed: false,
+};
+
 export const NaiveMetricsCard = ({
   streamKey,
   endpoint = "/api/stream-broken",
 }: NaiveMetricsCardProps) => {
-  const [buffer, setBuffer] = useState("");
-  const [data, setData] = useState<ParsedMetrics | null>(null);
-  const [crashed, setCrashed] = useState(false);
+  const [streamState, setStreamState] = useState<StreamState>(initialStreamState);
 
   useEffect(() => {
     if (streamKey === 0) {
-      setBuffer("");
-      setData(null);
-      setCrashed(false);
       return;
     }
 
     let cancelled = false;
-    setBuffer("");
-    setData(null);
-    setCrashed(false);
 
     const runStream = async () => {
       const response = await fetch(endpoint);
 
       await readSseStream(response, (delta) => {
         if (!cancelled) {
-          setBuffer((current) => current + delta);
+          setStreamState((current) => {
+            const buffer = current.buffer + delta;
+
+            try {
+              const data = JSON.parse(buffer) as ParsedMetrics;
+              return { buffer, data, crashed: false };
+            } catch (error) {
+              console.error(error);
+              return { buffer, data: null, crashed: true };
+            }
+          });
         }
       });
     };
@@ -54,24 +68,11 @@ export const NaiveMetricsCard = ({
     };
   }, [streamKey, endpoint]);
 
-  useEffect(() => {
-    if (!buffer) {
-      setData(null);
-      setCrashed(false);
-      return;
-    }
+  if (streamKey === 0) {
+    return <MetricsCard />;
+  }
 
-    try {
-      setData(JSON.parse(buffer) as ParsedMetrics);
-      setCrashed(false);
-    } catch (error) {
-      console.error(error);
-      setCrashed(true);
-      setData(null);
-    }
-  }, [buffer]);
-
-  if (crashed) {
+  if (streamState.crashed) {
     return (
       <div className="flex min-h-[200px] items-center justify-center rounded-lg border border-dashed border-red-900/50 bg-red-950/20">
         <p className="font-mono text-sm text-red-500/70">
@@ -81,16 +82,16 @@ export const NaiveMetricsCard = ({
     );
   }
 
-  if (!data) {
+  if (!streamState.data) {
     return <MetricsCard />;
   }
 
   return (
     <MetricsCard
-      status={data.status}
-      throughput={data.throughput}
-      latency={data.latency}
-      errorLog={data.errorLog}
+      status={streamState.data.status}
+      throughput={streamState.data.throughput}
+      latency={streamState.data.latency}
+      errorLog={streamState.data.errorLog}
     />
   );
 };

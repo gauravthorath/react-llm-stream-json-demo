@@ -45,7 +45,7 @@ export default function Home() {
           <p className="mb-4 font-mono text-sm text-red-400">
             ❌ Native JSON.parse()
           </p>
-          <NaiveMetricsCard streamKey={streamKey} />
+          <NaiveMetricsCard key={streamKey} streamKey={streamKey} />
         </section>
 
         <section className="rounded-xl border-2 border-emerald-900/60 bg-zinc-950/50 p-6">

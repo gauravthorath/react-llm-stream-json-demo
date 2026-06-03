@@ -11,29 +11,42 @@ type ResilientMetricsCardProps = {
   endpoint?: string;
 };
 
+type StreamState = {
+  buffer: string;
+  snapshot: Partial<DashboardMetrics>;
+};
+
+const initialStreamState: StreamState = {
+  buffer: "",
+  snapshot: {},
+};
+
 export const ResilientMetricsCard = ({
   streamKey,
   endpoint = "/api/stream-broken",
 }: ResilientMetricsCardProps) => {
-  const [buffer, setBuffer] = useState("");
-  const [data, setData] = useState<Partial<DashboardMetrics>>({});
+  const [streamState, setStreamState] = useState<StreamState>(initialStreamState);
 
   useEffect(() => {
     if (streamKey === 0) {
-      setBuffer("");
-      setData({});
       return;
     }
 
     let cancelled = false;
-    setBuffer("");
 
     const runStream = async () => {
       const response = await fetch(endpoint);
 
       await readSseStream(response, (delta) => {
         if (!cancelled) {
-          setBuffer((current) => current + delta);
+          setStreamState((current) => {
+            const buffer = current.buffer + delta;
+            const parsed = parseStreamChunk(buffer);
+            const snapshot =
+              Object.keys(parsed).length > 0 ? parsed : current.snapshot;
+
+            return { buffer, snapshot };
+          });
         }
       });
     };
@@ -45,13 +58,7 @@ export const ResilientMetricsCard = ({
     };
   }, [streamKey, endpoint]);
 
-  useEffect(() => {
-    const next = parseStreamChunk(buffer);
-    // Keep the last valid snapshot so malformed trailing chunks don't blank the UI.
-    if (Object.keys(next).length > 0) {
-      setData(next);
-    }
-  }, [buffer]);
+  const data = streamKey === 0 ? {} : streamState.snapshot;
 
   return (
     <MetricsCard
