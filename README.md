@@ -4,7 +4,7 @@
 
 A side-by-side Next.js demo: native `JSON.parse()` vs a resilient `partial-json` + Zod pipeline for real-time AI streaming dashboards.
 
-🎬 [Watch the video](https://youtube.com/@gauravthorath) *(link your YouTube upload here)*
+🎬 [Watch the video](https://youtu.be/Vl3Qs-NqRYo)
 
 ## Prerequisites
 
